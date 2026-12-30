@@ -12,6 +12,9 @@ wheels/
 # Secrets
 .env
 
+# 生产日志数据（体积大且含敏感信息，不入库）
+erp-error-logs/
+
 # Tooling caches
 .pytest_cache/
 .ruff_cache/

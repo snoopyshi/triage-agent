@@ -54,7 +54,8 @@ triage-agent/
 │   ├── prompts.py       # 诊断专家 System Prompt
 │   └── tools/
 │       ├── base.py      # 工具注册器 + @tool 装饰器（pydantic → JSON Schema）
-│       └── logs.py      # 日志查询工具（当前为 mock 数据）
+│       ├── logs.py      # 日志查询工具（mock 数据）
+│       └── trace.py     # read_trace_logs：按 trace_id 读取真实链路日志
 ├── tests/               # 单元测试（fake LLM，不依赖真实 API）
 ├── .env.example         # 配置模板
 └── pyproject.toml

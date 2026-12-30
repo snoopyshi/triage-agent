@@ -1,0 +1,17 @@
+[project]
+name = "triage-agent"
+version = "0.1.0"
+description = "基于 Python 的故障诊断 Agent，自动化采集、分析与定位系统故障"
+readme = "README.md"
+authors = [
+    { name = "snoopyshi", email = "2082911438@qq.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+triage-agent = "triage_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"

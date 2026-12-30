@@ -2,7 +2,7 @@
 
 基于 Python 的故障诊断 Agent（Fault Diagnosis Agent），用于对系统/服务故障进行自动化采集、分析与定位，辅助快速排障。
 
-> 🚧 M1 已完成：最小 Agent Loop（LLM 决策 → 工具执行 → 结果回填）+ mock 日志工具。
+> 🚧 M1 已完成：最小 Agent Loop（LLM 决策 → 工具执行 → 结果回填）+ 真实 trace 日志读取工具。
 
 ## 功能规划
 
@@ -54,7 +54,6 @@ triage-agent/
 │   ├── prompts.py       # 诊断专家 System Prompt
 │   └── tools/
 │       ├── base.py      # 工具注册器 + @tool 装饰器（pydantic → JSON Schema）
-│       ├── logs.py      # 日志查询工具（mock 数据）
 │       └── trace.py     # read_trace_logs：按 trace_id 读取真实链路日志
 ├── tests/               # 单元测试（fake LLM，不依赖真实 API）
 ├── .env.example         # 配置模板

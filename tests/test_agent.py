@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 from litellm.types.utils import ChatCompletionMessageToolCall, Function, Message
@@ -29,7 +30,7 @@ def registry() -> ToolRegistry:
 
 
 def _tool_call(
-    name: str, arguments: dict, call_id: str = "call_1"
+    name: str, arguments: dict[str, Any], call_id: str = "call_1"
 ) -> ChatCompletionMessageToolCall:
     return ChatCompletionMessageToolCall(
         id=call_id,
@@ -54,7 +55,7 @@ def test_tool_execute_invalid_args_returns_error(registry: ToolRegistry):
 
 @pytest.mark.asyncio
 async def test_agent_loop_tool_then_final(registry: ToolRegistry):
-    calls: list[list[dict]] = []
+    calls: list[list[dict[str, Any]]] = []
 
     async def fake_chat(settings, messages, tools=None):
         calls.append(messages)

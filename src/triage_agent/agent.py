@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from litellm.types.utils import Message
 
@@ -30,7 +31,7 @@ class TriageAgent:
 
     async def run(self, user_input: str) -> str:
         """执行诊断循环，返回最终诊断文本。"""
-        messages: list[dict] = [
+        messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_input},
         ]

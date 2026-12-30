@@ -7,7 +7,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import get_type_hints
+from typing import Any, get_type_hints
 
 from pydantic import BaseModel
 
@@ -21,7 +21,7 @@ class Tool:
     args_model: type[BaseModel]
     func: Callable[[BaseModel], str]
 
-    def schema(self) -> dict:
+    def schema(self) -> dict[str, Any]:
         """生成 litellm/OpenAI 格式的 tool schema。"""
         return {
             "type": "function",
@@ -32,7 +32,7 @@ class Tool:
             },
         }
 
-    def execute(self, arguments: str | dict) -> str:
+    def execute(self, arguments: str | dict[str, Any]) -> str:
         """解析参数并执行。异常不抛出，返回错误文本供 LLM 自行调整。"""
         try:
             raw = json.loads(arguments) if isinstance(arguments, str) else arguments
@@ -56,7 +56,7 @@ class ToolRegistry:
     def get(self, name: str) -> Tool | None:
         return self._tools.get(name)
 
-    def schemas(self) -> list[dict]:
+    def schemas(self) -> list[dict[str, Any]]:
         return [t.schema() for t in self._tools.values()]
 
     def __len__(self) -> int:
@@ -89,9 +89,7 @@ def tool(name: str, description: str, registry: ToolRegistry | None = None):
         if not (isinstance(args_model, type) and issubclass(args_model, BaseModel)):
             raise TypeError(f"工具函数 {func.__name__} 的第一个参数必须是 BaseModel 子类")
         target = default_registry if registry is None else registry
-        target.register(
-            Tool(name=name, description=description, args_model=args_model, func=func)
-        )
+        target.register(Tool(name=name, description=description, args_model=args_model, func=func))
         return func
 
     return decorator

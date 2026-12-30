@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import litellm
 from litellm.types.utils import Message
 
@@ -13,8 +15,8 @@ litellm.drop_params = True
 
 async def chat(
     settings: Settings,
-    messages: list[dict],
-    tools: list[dict] | None = None,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]] | None = None,
 ) -> Message:
     """调用 LLM，返回 assistant message（可能包含 tool_calls）。"""
     response = await litellm.acompletion(

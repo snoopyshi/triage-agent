@@ -7,7 +7,11 @@ authors = [
     { name = "snoopyshi", email = "2082911438@qq.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "litellm>=1.116.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.5",
+]
 
 [project.scripts]
 triage-agent = "triage_agent:main"
@@ -15,3 +19,21 @@ triage-agent = "triage_agent:main"
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]

@@ -48,7 +48,7 @@ class TriageAgent:
             for tc in message.tool_calls:
                 name = tc.function.name
                 logger.info("第 %d 轮：调用工具 %s(%s)", step, name, tc.function.arguments)
-                result = self._execute_tool(name, tc.function.arguments)
+                result = await self._execute_tool(name, tc.function.arguments)
                 logger.debug("工具 %s 返回: %s", name, result)
                 messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
 
@@ -58,9 +58,9 @@ class TriageAgent:
             "未能得出最终结论。请补充故障信息或调大 TRIAGE_MAX_ITERATIONS。"
         )
 
-    def _execute_tool(self, name: str, arguments: str) -> str:
+    async def _execute_tool(self, name: str, arguments: str) -> str:
         tool = self.registry.get(name)
         if tool is None:
             available = [t["function"]["name"] for t in self.registry.schemas()]
             return f"[工具执行错误] 未知工具: {name}，可用工具: {available}"
-        return tool.execute(arguments)
+        return await tool.execute(arguments)

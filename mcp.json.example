@@ -1,0 +1,1 @@
+{"mcpServers": {"example-stdio": {"command": "uvx", "args": ["mcp-server-fetch"], "env": {}, "enabled": false, "allowed_tools": ["fetch"]}, "example-http": {"url": "https://your-mcp-server.example.com/mcp", "headers": {"Authorization": "Bearer ${MCP_TOKEN}"}, "enabled": false, "allowed_tools": null}}}

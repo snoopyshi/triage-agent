@@ -6,6 +6,35 @@ import argparse
 import asyncio
 import logging
 
+logger = logging.getLogger(__name__)
+
+
+async def _run(description: str) -> str:
+    """连接 MCP（如有配置）→ 注册工具 → 执行诊断 → 清理连接。"""
+    # 延迟导入：确保本地工具完成注册后再构建 Agent
+    from . import tools  # noqa: F401
+    from .agent import TriageAgent
+    from .config import load_settings
+    from .mcp_client import MCPManager, load_mcp_config
+    from .tools.base import default_registry
+
+    settings = load_settings()
+    manager: MCPManager | None = None
+    mcp_config = load_mcp_config()
+    if mcp_config and mcp_config.mcpServers:
+        manager = MCPManager(mcp_config)
+        for tool in await manager.connect():
+            try:
+                default_registry.register(tool)
+            except ValueError as e:
+                logger.warning("MCP 工具注册跳过: %s", e)
+
+    try:
+        return await TriageAgent(settings=settings).run(description)
+    finally:
+        if manager is not None:
+            await manager.close()
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="故障诊断 Agent")
@@ -24,12 +53,7 @@ def main() -> None:
     if not description:
         parser.error("故障描述不能为空")
 
-    # 延迟导入：确保工具完成注册后再构建 Agent
-    from . import tools  # noqa: F401
-    from .agent import TriageAgent
-
-    agent = TriageAgent()
-    result = asyncio.run(agent.run(description))
+    result = asyncio.run(_run(description))
     print("\n" + "=" * 60 + "\n诊断结果\n" + "=" * 60)
     print(result)
 

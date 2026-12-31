@@ -42,6 +42,17 @@ uv run triage-agent -v "order-service 大量请求返回 503"
 uv run triage-agent
 ```
 
+## MCP 支持
+
+复制 `mcp.json.example` 为 `mcp.json` 即可接入 MCP server（文件不存在则不启用）：
+
+- **stdio**：配 `command`/`args`/`env`，Agent 拉起本地子进程（如 `uvx mcp-server-fetch`）
+- **Streamable HTTP**：配 `url`/`headers`，连接独立部署的 HTTP 服务
+- `allowed_tools`：工具白名单（建议诊断场景只放行只读工具）；`enabled`：开关
+- `${VAR}` 会替换为环境变量（密钥放 `.env`，配置文件可入库）
+- MCP 工具以 `mcp__{server}__{tool}` 命名注册；单个 server 连接失败自动跳过，不影响诊断
+- 配置路径可用 `TRIAGE_MCP_CONFIG` 覆盖
+
 ## 项目结构
 
 ```
@@ -52,6 +63,7 @@ triage-agent/
 │   ├── llm.py           # litellm 异步调用封装
 │   ├── agent.py         # 核心 Agent Loop
 │   ├── prompts.py       # 诊断专家 System Prompt
+│   ├── mcp_client.py    # MCP 配置加载 + 连接管理 + 工具适配
 │   └── tools/
 │       ├── base.py      # 工具注册器 + @tool 装饰器（pydantic → JSON Schema）
 │       └── trace.py     # read_trace_logs：按 trace_id 读取真实链路日志

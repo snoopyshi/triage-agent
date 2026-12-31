@@ -48,8 +48,8 @@ def test_tool_schema_generation(registry: ToolRegistry):
     assert fn["parameters"]["required"] == ["text"]
 
 
-def test_tool_execute_invalid_args_returns_error(registry: ToolRegistry):
-    result = registry.get("echo").execute("{}")  # 缺少必填参数
+async def test_tool_execute_invalid_args_returns_error(registry: ToolRegistry):
+    result = await registry.get("echo").execute("{}")  # 缺少必填参数
     assert result.startswith("[工具执行错误]")
 
 

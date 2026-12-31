@@ -1,11 +1,16 @@
-"""工具定义与注册：pydantic 参数模型自动生成 JSON Schema。"""
+"""工具定义与注册。
+
+两种工具来源统一为 Tool 抽象：
+- 本地工具：@tool 装饰器 + pydantic 参数模型（自动生成 JSON Schema + 参数校验）
+- MCP 工具：远端 inputSchema 原样透传，func 为异步调用适配器
+"""
 
 from __future__ import annotations
 
 import inspect
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, get_type_hints
 
@@ -13,13 +18,16 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
+ToolFunc = Callable[..., str | Awaitable[str]]
+
 
 @dataclass(frozen=True)
 class Tool:
     name: str
     description: str
-    args_model: type[BaseModel]
-    func: Callable[[BaseModel], str]
+    parameters: dict[str, Any]  # JSON Schema
+    func: ToolFunc
+    args_model: type[BaseModel] | None = None  # 本地工具用 pydantic 校验；MCP 工具为 None
 
     def schema(self) -> dict[str, Any]:
         """生成 litellm/OpenAI 格式的 tool schema。"""
@@ -28,16 +36,20 @@ class Tool:
             "function": {
                 "name": self.name,
                 "description": self.description,
-                "parameters": self.args_model.model_json_schema(),
+                "parameters": self.parameters,
             },
         }
 
-    def execute(self, arguments: str | dict[str, Any]) -> str:
-        """解析参数并执行。异常不抛出，返回错误文本供 LLM 自行调整。"""
+    async def execute(self, arguments: str | dict[str, Any]) -> str:
+        """解析参数并执行（支持同步/异步 func）。异常不抛出，返回错误文本供 LLM 自行调整。"""
         try:
             raw = json.loads(arguments) if isinstance(arguments, str) else arguments
-            args = self.args_model.model_validate(raw)
-            result = self.func(args)
+            if self.args_model is not None:
+                result = self.func(self.args_model.model_validate(raw))
+            else:
+                result = self.func(raw)
+            if inspect.isawaitable(result):
+                result = await result
             return result if isinstance(result, str) else str(result)
         except Exception as e:  # noqa: BLE001 - 工具错误需回传给 LLM
             logger.warning("工具 %s 执行失败: %s", self.name, e)
@@ -89,7 +101,15 @@ def tool(name: str, description: str, registry: ToolRegistry | None = None):
         if not (isinstance(args_model, type) and issubclass(args_model, BaseModel)):
             raise TypeError(f"工具函数 {func.__name__} 的第一个参数必须是 BaseModel 子类")
         target = default_registry if registry is None else registry
-        target.register(Tool(name=name, description=description, args_model=args_model, func=func))
+        target.register(
+            Tool(
+                name=name,
+                description=description,
+                parameters=args_model.model_json_schema(),
+                func=func,
+                args_model=args_model,
+            )
+        )
         return func
 
     return decorator

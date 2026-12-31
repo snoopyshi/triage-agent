@@ -101,6 +101,7 @@ class MCPManager:
 
     def __init__(self, config: MCPConfig) -> None:
         self.config = config
+        self.server_status: dict[str, str] = {}  # connected / failed / disabled，供运行记录
         self._stack = AsyncExitStack()
         self._sessions: dict[str, ClientSession] = {}
 
@@ -110,11 +111,14 @@ class MCPManager:
         for name, cfg in self.config.mcpServers.items():
             if not cfg.enabled:
                 logger.info("MCP server %s 已禁用，跳过", name)
+                self.server_status[name] = "disabled"
                 continue
             try:
                 tools.extend(await self._connect_server(name, cfg))
+                self.server_status[name] = "connected"
             except Exception as e:  # noqa: BLE001 - 优雅降级，不影响主流程
                 logger.warning("MCP server %s 连接失败，跳过: %s: %s", name, type(e).__name__, e)
+                self.server_status[name] = "failed"
         return tools
 
     async def _connect_server(self, name: str, cfg: MCPServerConfig) -> list[Tool]:

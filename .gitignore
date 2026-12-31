@@ -18,6 +18,9 @@ mcp.json
 # 生产日志数据（体积大且含敏感信息，不入库）
 erp-error-logs/
 
+# 运行采集数据（含业务敏感信息，不入库）
+runs/
+
 # Tooling caches
 .pytest_cache/
 .ruff_cache/

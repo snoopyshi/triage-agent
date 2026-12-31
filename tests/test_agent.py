@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from triage_agent.agent import TriageAgent
 from triage_agent.config import Settings
+from triage_agent.llm import LLMResult
 from triage_agent.tools.base import ToolRegistry, tool
 
 
@@ -39,6 +40,10 @@ def _tool_call(
     )
 
 
+def _llm(message: Message) -> LLMResult:
+    return LLMResult(message=message, prompt_tokens=100, completion_tokens=20, elapsed_ms=5)
+
+
 def test_tool_schema_generation(registry: ToolRegistry):
     schemas = registry.schemas()
     assert len(schemas) == 1
@@ -60,12 +65,14 @@ async def test_agent_loop_tool_then_final(registry: ToolRegistry):
     async def fake_chat(settings, messages, tools=None):
         calls.append(messages)
         if len(calls) == 1:
-            return Message(
-                role="assistant",
-                content=None,
-                tool_calls=[_tool_call("echo", {"text": "hello"})],
+            return _llm(
+                Message(
+                    role="assistant",
+                    content=None,
+                    tool_calls=[_tool_call("echo", {"text": "hello"})],
+                )
             )
-        return Message(role="assistant", content="诊断结论：一切正常")
+        return _llm(Message(role="assistant", content="诊断结论：一切正常"))
 
     agent = TriageAgent(settings=Settings(), registry=registry, chat_fn=fake_chat)
     result = await agent.run("服务报错")
@@ -87,11 +94,13 @@ async def test_agent_unknown_tool(registry: ToolRegistry):
         nonlocal calls
         calls += 1
         if calls == 1:
-            return Message(
-                role="assistant",
-                tool_calls=[_tool_call("not_exist", {})],
+            return _llm(
+                Message(
+                    role="assistant",
+                    tool_calls=[_tool_call("not_exist", {})],
+                )
             )
-        return Message(role="assistant", content="已调整方案")
+        return _llm(Message(role="assistant", content="已调整方案"))
 
     agent = TriageAgent(settings=Settings(), registry=registry, chat_fn=fake_chat)
     result = await agent.run("x")
@@ -101,9 +110,11 @@ async def test_agent_unknown_tool(registry: ToolRegistry):
 @pytest.mark.asyncio
 async def test_agent_max_iterations(registry: ToolRegistry):
     async def fake_chat(settings, messages, tools=None):
-        return Message(
-            role="assistant",
-            tool_calls=[_tool_call("echo", {"text": "loop"})],
+        return _llm(
+            Message(
+                role="assistant",
+                tool_calls=[_tool_call("echo", {"text": "loop"})],
+            )
         )
 
     agent = TriageAgent(settings=Settings(max_iterations=3), registry=registry, chat_fn=fake_chat)

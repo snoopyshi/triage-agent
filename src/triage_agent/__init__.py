@@ -16,6 +16,7 @@ async def _run(description: str) -> str:
     from .agent import TriageAgent
     from .config import load_settings
     from .mcp_client import MCPManager, load_mcp_config
+    from .stats import RunRecorder
     from .tools.base import default_registry
 
     settings = load_settings()
@@ -29,8 +30,18 @@ async def _run(description: str) -> str:
             except ValueError as e:
                 logger.warning("MCP 工具注册跳过: %s", e)
 
+    recorder = RunRecorder(
+        description,
+        settings,
+        default_registry,
+        mcp_servers=manager.server_status if manager else {},
+    )
     try:
-        return await TriageAgent(settings=settings).run(description)
+        result = await TriageAgent(settings=settings, recorder=recorder).run(description)
+        print("\n" + "=" * 60 + "\n诊断结果\n" + "=" * 60)
+        print(result)
+        print("\n" + recorder.summary_line())
+        return result
     finally:
         if manager is not None:
             await manager.close()
@@ -53,9 +64,7 @@ def main() -> None:
     if not description:
         parser.error("故障描述不能为空")
 
-    result = asyncio.run(_run(description))
-    print("\n" + "=" * 60 + "\n诊断结果\n" + "=" * 60)
-    print(result)
+    asyncio.run(_run(description))
 
 
 if __name__ == "__main__":

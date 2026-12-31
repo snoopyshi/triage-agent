@@ -2,7 +2,7 @@
 
 基于 Python 的故障诊断 Agent（Fault Diagnosis Agent），用于对系统/服务故障进行自动化采集、分析与定位，辅助快速排障。
 
-> 🚧 M1 已完成：最小 Agent Loop（LLM 决策 → 工具执行 → 结果回填）+ 真实 trace 日志读取工具。
+> 🚧 M1 已完成：最小 Agent Loop（LLM 决策 → 工具执行 → 结果回填）+ MCP 工具接入（取证能力由 MCP 服务提供）。
 
 ## 功能规划
 
@@ -36,7 +36,7 @@ uv sync
 cp .env.example .env   # 编辑 .env，填写 TRIAGE_MODEL / TRIAGE_API_KEY
 
 # 运行（-v 查看排查过程日志）
-uv run triage-agent -v "order-service 大量请求返回 503"
+uv run triage-agent -v "排查 trace_id=xxx 的异常"   # 需先在 mcp.json 配置取证类 MCP 服务
 
 # 或不带参数，进入交互输入
 uv run triage-agent
@@ -53,6 +53,18 @@ uv run triage-agent
 - MCP 工具以 `mcp__{server}__{tool}` 命名注册；单个 server 连接失败自动跳过，不影响诊断
 - 配置路径可用 `TRIAGE_MCP_CONFIG` 覆盖
 
+## 运行数据采集
+
+每次运行自动记录指标与逐轮明细到 `runs/{时间戳}-{run_id}.json`（已 gitignore，仅本地）：
+
+- **效率**：轮次、总耗时、LLM/工具耗时分离、按工具分布
+- **成本**：逐轮累加 token、估算费用（litellm 无法估价的模型记 null）
+- **过程质量**：终止原因、工具错误/未知工具/重复调用次数、报告五段式命中数
+- **版本归因**：`prompt_version` = system prompt + 工具 schema 哈希，prompt/工具一变即新版本
+- 结束时打印一行摘要；路径可用 `TRIAGE_RUNS_DIR` 覆盖；采集失败不阻塞诊断
+
+用途：积累基线数据，prompt 优化前后按 `prompt_version` 分组对比。
+
 ## 项目结构
 
 ```
@@ -64,9 +76,9 @@ triage-agent/
 │   ├── agent.py         # 核心 Agent Loop
 │   ├── prompts.py       # 诊断专家 System Prompt
 │   ├── mcp_client.py    # MCP 配置加载 + 连接管理 + 工具适配
+│   ├── stats.py         # 运行数据采集（指标 + 逐轮明细落盘 runs/）
 │   └── tools/
-│       ├── base.py      # 工具注册器 + @tool 装饰器（pydantic → JSON Schema）
-│       └── trace.py     # read_trace_logs：按 trace_id 读取真实链路日志
+│       └── base.py      # 工具注册器 + @tool 装饰器（pydantic → JSON Schema）
 ├── tests/               # 单元测试（fake LLM，不依赖真实 API）
 ├── .env.example         # 配置模板
 └── pyproject.toml

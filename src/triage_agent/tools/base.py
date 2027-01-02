@@ -52,7 +52,7 @@ class Tool:
                 result = await result
             return result if isinstance(result, str) else str(result)
         except Exception as e:  # noqa: BLE001 - 工具错误需回传给 LLM
-            logger.warning("工具 %s 执行失败: %s", self.name, e)
+            logger.warning("工具 %s 执行失败: %s: %s", self.name, type(e).__name__, e)
             return f"[工具执行错误] {type(e).__name__}: {e}"
 
 
@@ -70,6 +70,9 @@ class ToolRegistry:
 
     def schemas(self) -> list[dict[str, Any]]:
         return [t.schema() for t in self._tools.values()]
+
+    def tools(self) -> list[Tool]:
+        return list(self._tools.values())
 
     def __len__(self) -> int:
         return len(self._tools)

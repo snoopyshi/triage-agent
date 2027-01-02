@@ -65,6 +65,17 @@ uv run triage-agent
 
 用途：积累基线数据，prompt 优化前后按 `prompt_version` 分组对比。
 
+## 评测框架
+
+固定案例集 + 双层打分（规则断言 + 可选 LLM 评审），为 prompt 优化提供数据支撑：
+
+```bash
+uv run python evals/run_eval.py --tag baseline --judge    # 跑评测
+uv run python evals/compare.py 基线.json 新版本.json       # 版本对比
+```
+
+详见 `EVALS.md`。案例与报告含业务敏感信息，仅本地保存（gitignore）。
+
 ## 项目结构
 
 ```

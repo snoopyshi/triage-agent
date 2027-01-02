@@ -21,6 +21,10 @@ erp-error-logs/
 # 运行采集数据（含业务敏感信息，不入库）
 runs/
 
+# 评测案例与报告（含业务敏感信息，不入库；模板见 evals/case.example.yaml）
+evals/cases/
+evals/reports/
+
 # Tooling caches
 .pytest_cache/
 .ruff_cache/

@@ -1,0 +1,15 @@
+# 评测案例模板（真实案例放 evals/cases/，已 gitignore）
+id: example-case
+created_at: "2026-12-31"          # 用于数据时效提醒（日志保留期有限）
+input: "排查 trace_id=xxx 的异常"   # 与真实使用一致的故障描述
+
+ground_truth:                      # 标准答案：必须人工确认
+  root_cause: "一句话标准根因"
+  key_facts:                       # 报告必须命中的客观实体（避免措辞依赖）
+    - "关键trace_id/pod名/异常类名/单号"
+  expected_tools:                  # 应使用的取证工具（子串匹配工具名或参数）
+    - "signoz"
+
+budget:                            # 效率预算
+  max_rounds: 40
+  max_cost_usd: 0.8

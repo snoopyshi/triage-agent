@@ -63,16 +63,18 @@ class TriageAgent:
                     elapsed_ms = int((time.perf_counter() - t0) * 1000)
                     logger.debug("工具 %s 返回: %s", name, result)
                     messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
-                    tool_records.append(
-                        {
-                            "tool": name,
-                            "arguments": tc.function.arguments,  # 完整保留
-                            "ms": elapsed_ms,
-                            "error": result.startswith(ERROR_PREFIX),
-                            "unknown": self.registry.get(name) is None,
-                            "result_chars": len(result),
-                        }
-                    )
+                    tool_record = {
+                        "tool": name,
+                        "arguments": tc.function.arguments,  # 完整保留
+                        "ms": elapsed_ms,
+                        "error": result.startswith(ERROR_PREFIX),
+                        "unknown": self.registry.get(name) is None,
+                        "result_chars": len(result),
+                    }
+                    if result.startswith(ERROR_PREFIX):
+                        # 错误文本截断保存，排障时能看到服务端/异常原话
+                        tool_record["error_message"] = result[:500]
+                    tool_records.append(tool_record)
                 self._record(step, llm, tool_records)
             else:
                 logger.warning("达到最大迭代轮数 %d", self.settings.max_iterations)
